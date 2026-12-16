@@ -1,0 +1,85 @@
+{
+  "profile_id": "P4-scientific-20261112-T177",
+  "camera": "imx477 / RPi HQ (kostka 2)",
+  "resolution": [
+    4056,
+    3040
+  ],
+  "shutter_us": 15000,
+  "analogue_gain": 1.0,
+  "awb_gains": [
+    2.36,
+    2.19
+  ],
+  "tuning_file": "/usr/share/libcamera/ipa/rpi/pisp/imx477_scientific.json",
+  "tuning_file_sha256": "34ce78a78e4ebfee095427218bc8d7faf9eb106ac9e4e131c1efd7e3ad3cde3d",
+  "isp": {
+    "sharpness": 0,
+    "denoise": "off",
+    "saturation": 1.0,
+    "contrast": 1.0,
+    "brightness": 0
+  },
+  "encoding": "png",
+  "raw": true,
+  "immediate": true,
+  "contract": {
+    "exposure_rel": 0.01,
+    "analogue_gain_rel": 0.01,
+    "colour_gains_rel": 0.01,
+    "digital_gain_abs": 0.01,
+    "ccm_abs": 1e-06,
+    "lux_warn_rel": 0.05
+  },
+  "optics": {
+    "aperture": "pierscien bez podzialki, mocno otwarta (inna niz P3); kontrola: biel karty L* 73,08 (180 DN) przy 15 ms",
+    "focus": "zablokowana (ustawiona 12.11.2026 dla T = 177)",
+    "distance_mm": 462,
+    "distance_ref": "od konca plastikowej nakladki; T = 177 wg wzoru 639 - T (matryca: 697,5 - T = 520,5)",
+    "table_T_mm": 177,
+    "focal_length_mm": 12,
+    "focal_length_source": "Arducam CS 12 mm (opis obiektywu)"
+  },
+  "reference_patches": [
+    {
+      "name": "white",
+      "roi": [
+        889,
+        1802,
+        410,
+        372
+      ]
+    },
+    {
+      "name": "grey",
+      "roi": [
+        903,
+        1222,
+        395,
+        515
+      ]
+    }
+  ],
+  "focus_roi": null,
+  "calibration": {
+    "flatfield_id": "flatfield_20261112-130305",
+    "scale_id": null,
+    "colorchart_id": null,
+    "scale_um_per_px": 61.63
+  },
+  "expected": {
+    "white_patch_L": 73.08,
+    "max_dn": 226,
+    "focus_metric": null
+  },
+  "notes": {
+    "status": "12.11.2026 13:05: czas, karta, skala i flat-field uzupelnione. Brak formalnego scale_id (scaleMeasure.py) - skala w scale_um_per_px.",
+    "oswietlenie": "LED wlaczane recznie; zasilacz 12,1 V / 2,88 A dla T = 177 (podane 12.11.2026; P3 przy T = 349: 11,7 V / 2,87 A). Zmiana zasilania uniewaznia ekspozycje i flat-field.",
+    "shutter": "15 ms z drabinki 5-60 ms (kamyki+karta): biel karty RGB 175/180/183, L* 73,08 (P3: 72,53); kadr max 226, P99,9 185, bez przepalen. 20 ms: max 250 (granica), 170 ms: 99,5% przepalone.",
+    "karta": "Karta w lewej czesci kadru: krawedzie bieli x 859-1329, y 1772-2204; szarosci x 873-1328, y 1192-1767. ROI wciete 30 px. Szarosc L* 36,81 przy 15 ms.",
+    "winietowanie": "Przy otwartej przysłonie brzegi kadru wyraznie ciemniejsze; bez wyrownania cellpose gubi ziarna przy brzegach (44 vs 4 pominiete). Flat-field obowiazkowy przed segmentacja.",
+    "strojenie": "imx477_scientific.json z libcamera v0.7.2 - suma jak P3, inna niz P2.",
+    "skala": "61,63 um/px z linijki (zdjecia/linijka_15ms.png): okres kresek mm 16,22 px, zgodny w 4 pasach (x 3330-3360), probkowanie wzdluz osi linijki (pochylenie ok. 0,9 st.). Kontrola: 0-15 cm = ok. 2440 px. Kadr ok. 250 x 187 mm.",
+    "flatfield": "10 ujec jednej kartki A4 (poziomo) przy 15 ms, srednia 169,4-169,6 DN (swiatlo stabilne). Wzmocnienia mapy 0,959-1,511 (rogi ~50% ciemniejsze przy otwartej przyslonie). Rozpietosc P98 L* przed 13,66, po 0,34. Dwie wczesniejsze proby kartki odrzucone: kadr niezakryty, potem dwie warstwy papieru w srodku (skok 9%)."
+  }
+}

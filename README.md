@@ -1,13 +1,13 @@
 # GrainControl: serwer analizy
 
 Instalator serwera, który liczy ziarna na zdjęciach z kostki, zapisuje wyniki i pokazuje je w panelu.
-W tym repozytorium są tylko skrypty; program (ok. 4,5 GB) pobiera się sam podczas instalacji.
+Instalator sam buduje program na serwerze. Za pierwszym razem pobiera kilka GB (PyTorch, model cellpose).
 
 ## Wymagania
 
 - Komputer z kartą NVIDIA (min. 8 GB pamięci karty) i aktualnym sterownikiem NVIDIA
 - Windows 10 (2004 lub nowszy) / Windows 11 albo Ubuntu / Debian
-- Ok. 20 GB wolnego miejsca i ok. 25 MB na każdy pomiar
+- Ok. 30 GB wolnego miejsca i ok. 25 MB na każdy pomiar
 - Internet podczas instalacji
 - Kostka i serwer w tej samej sieci, która pozwala urządzeniom łączyć się ze sobą (sieci dla gości często to blokują)
 
@@ -62,6 +62,9 @@ Wyniki, zdjęcia i ustawienia zostają.
 - Nie usuwaj pliku `.env` z katalogu instalatora: jest w nim hasło do bazy.
 
 ## Gdy coś nie działa
+
+Analiza trwa zwykle ok. minuty. Jeśli dużo dłużej, zamknij na serwerze inne programy używające karty graficznej
+(gry, przeglądarki, programy 3D): brakuje jej pamięci.
 
 Polecenia wykonuje się w katalogu instalatora. W Windowsie wejdź do niego tak:
 `wsl -d Ubuntu-24.04 -u root --cd /opt/graincontrol-serwer`

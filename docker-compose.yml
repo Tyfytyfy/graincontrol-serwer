@@ -14,7 +14,7 @@ services:
       retries: 10
     restart: unless-stopped
   analiza:
-    image: "${ANALIZA_OBRAZ:?uruchom ./instaluj.sh}"
+    build: .
     runtime: nvidia
     # Panel nie ma logowania, dlatego jest dostępny tylko na tym komputerze.
     ports: ["127.0.0.1:${PANEL_PORT:-8000}:8000"]
@@ -23,7 +23,9 @@ services:
       ANALIZA_ANALIZATOR: model
       ANALIZA_SRODOWISKO: produkcja
       ANALIZA_KALIBRACJA: /kalibracja
-      ANALIZA_LIMIT_S: "150"
+      # Zwykle ok. 1 min; dużo dłużej, gdy pamięć karty zajmują inne programy. Kostka po swoim limicie
+      # wysyła zdjęcie jeszcze raz i dostaje gotowy wynik, więc analiza nie może być ucinana wcześniej.
+      ANALIZA_LIMIT_S: "600"
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
     volumes: ["${ARCHIWUM:?uruchom ./instaluj.sh}:/dane"]

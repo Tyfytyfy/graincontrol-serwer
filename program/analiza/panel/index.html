@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>GrainDashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="uklad">
+    <nav id="menu" class="menu" aria-label="Menu">
+      <p class="logo">GrainDashboard</p>
+      <ul>
+        <li><a data-widok="" href="#">Pulpit</a></li>
+        <li class="sekcja">Pomiary</li>
+        <li><a data-widok="partie" href="#widok=partie">Partie</a></li>
+        <li><a data-widok="stacje" href="#widok=stacje">Stacje</a></li>
+        <li><a data-widok="dni" href="#widok=dni">Dni</a></li>
+        <li><a data-widok="pomiary" href="#widok=pomiary">Wszystkie pomiary</a></li>
+        <li class="sekcja">Wykresy</li>
+        <li><a data-widok="trend" href="#widok=trend">Trend</a></li>
+      </ul>
+    </nav>
+
+    <div class="kolumna-glowna">
+      <form id="filtry" class="filtry" aria-label="Filtry" hidden>
+        <label>Od <input type="date" id="filtr-od"></label>
+        <label>Do <input type="date" id="filtr-do"></label>
+        <label>Stacja
+          <select id="filtr-stacja"><option value="">wszystkie</option></select>
+        </label>
+        <label>Rodzaj
+          <select id="filtr-reczny">
+            <option value="">wszystkie</option>
+            <option value="false">z cyklu</option>
+            <option value="true">ręczne</option>
+          </select>
+        </label>
+        <label>Źródło
+          <select id="filtr-zrodlo">
+            <option value="">wszystkie</option>
+            <option value="model">model</option>
+            <option value="atrapa">atrapa</option>
+          </select>
+        </label>
+        <label class="przelacznik"><input type="checkbox" id="filtr-testowe"> Pokaż testowe</label>
+        <a id="eksport" class="przycisk" href="/api/v1/historia.csv" download>Eksport CSV</a>
+      </form>
+
+      <main id="tresc" aria-live="polite"></main>
+    </div>
+  </div>
+</body>
+</html>

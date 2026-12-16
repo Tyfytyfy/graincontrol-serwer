@@ -8,7 +8,6 @@ krok() { echo; echo "== $*"; }
 blad() { echo "BŁĄD: $*" >&2; exit 1; }
 
 SUDO=sudo; [ "$(id -u)" = 0 ] && SUDO=
-OBRAZ="${OBRAZ:-$(cat OBRAZ)}"
 
 krok "Karta NVIDIA"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader \
@@ -43,22 +42,7 @@ if ! karta_w_dockerze; then
 fi
 echo "ok"
 
-krok "Program ($OBRAZ, ok. 4,5 GB, pobiera się raz)"
-if $DOCKER image inspect "$OBRAZ" >/dev/null 2>&1; then
-  echo "już pobrany"
-elif ! $DOCKER pull "$OBRAZ"; then
-  echo "Jeśli powyżej jest 'denied' lub 'unauthorized', potrzebny jest token od GrainControl."
-  TOKEN="${GRAINCONTROL_TOKEN:-}"
-  [ -n "$TOKEN" ] || read -rsp "Wklej token (nie będzie widoczny) i naciśnij Enter: " TOKEN; echo
-  [ -n "$TOKEN" ] || blad "bez tokenu nie da się pobrać programu."
-  printf '%s' "$TOKEN" | $DOCKER login ghcr.io -u graincontrol --password-stdin || blad "token jest nieprawidłowy albo wygasł."
-  pobrano=0; $DOCKER pull "$OBRAZ" && pobrano=1
-  $DOCKER logout ghcr.io >/dev/null      # token nie zostaje na tym komputerze
-  [ "$pobrano" = 1 ] || blad "pobieranie nieudane. Sprawdź internet i uruchom ponownie; dokończy od pobranych części."
-fi
-
 krok "Ustawienia"
-ustaw() { if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else echo "$1=$2" >> .env; fi; }
 if [ ! -f .env ]; then
   (umask 077; printf 'COMPOSE_PROJECT_NAME=%s\nPOSTGRES_PASSWORD=%s\nARCHIWUM=%s\nPANEL_PORT=%s\nSTACJA_ADRES=%s\nSTACJA_PORT=%s\n' \
     "${PROJEKT:-graincontrol}" "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')" "${ARCHIWUM:-$HOME/graincontrol-archiwum}" \
@@ -67,15 +51,17 @@ if [ ! -f .env ]; then
 else
   echo ".env istnieje, zostawiam"
 fi
-ustaw ANALIZA_OBRAZ "$OBRAZ"
 wart() { sed -n "s/^$1=//p" .env; }
 ARCHIWUM="$(wart ARCHIWUM)"; PANEL_PORT="$(wart PANEL_PORT)"; STACJA_PORT="$(wart STACJA_PORT)"
 mkdir -p "$ARCHIWUM"
 # Kontenery piszą jako użytkownik 1000.
 [ "$(stat -c %u "$ARCHIWUM")" = 1000 ] || $SUDO chown 1000:1000 "$ARCHIWUM"
 
+krok "Buduję program (za pierwszym razem pobiera kilka GB, trwa to dłużej)"
+$DOCKER compose build || blad "budowanie nieudane. Sprawdź internet i miejsce na dysku, potem uruchom ponownie; dokończy od miejsca, w którym przerwało."
+
 krok "Uruchamiam"
-$DOCKER compose up -d
+$DOCKER compose up -d || blad "nie udało się uruchomić, powód jest wyżej."
 for _ in $(seq 90); do
   ZDROWIE="$(curl -sf "http://127.0.0.1:$STACJA_PORT/health" || true)"
   [ -n "$ZDROWIE" ] && break; sleep 2

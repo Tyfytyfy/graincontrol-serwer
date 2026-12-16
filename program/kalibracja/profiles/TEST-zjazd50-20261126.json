@@ -1,0 +1,63 @@
+{
+  "profile_id": "TEST-zjazd50-20261126",
+  "camera": "imx477 / RPi HQ (kostka 2)",
+  "resolution": [
+    4056,
+    3040
+  ],
+  "shutter_us": 15000,
+  "analogue_gain": 1.0,
+  "awb_gains": [
+    2.36,
+    2.19
+  ],
+  "tuning_file": "/usr/share/libcamera/ipa/rpi/pisp/imx477_scientific.json",
+  "tuning_file_sha256": "34ce78a78e4ebfee095427218bc8d7faf9eb106ac9e4e131c1efd7e3ad3cde3d",
+  "isp": {
+    "sharpness": 0,
+    "denoise": "off",
+    "saturation": 1.0,
+    "contrast": 1.0,
+    "brightness": 0
+  },
+  "encoding": "png",
+  "raw": true,
+  "immediate": true,
+  "contract": {
+    "exposure_rel": 0.01,
+    "analogue_gain_rel": 0.01,
+    "colour_gains_rel": 0.01,
+    "digital_gain_abs": 0.01,
+    "ccm_abs": 1e-06,
+    "lux_warn_rel": 0.05
+  },
+  "optics": {
+    "aperture": "pierscien bez podzialki, mocno otwarta (inna niz P3); kontrola: biel karty L* 73,08 (180 DN) przy 15 ms",
+    "focus": "zablokowana dla T = 177 (P4) - przy T ok. 505 zdjecie NIEOSTRE",
+    "distance_mm": 134,
+    "distance_ref": "od konca plastikowej nakladki; T = 177 wg wzoru 639 - T (matryca: 697,5 - T = 520,5)",
+    "table_T_mm": 505,
+    "focal_length_mm": 12,
+    "focal_length_source": "Arducam CS 12 mm (opis obiektywu)",
+    "table_T_note": "wysokosc zaladunku (T = 555 przy szczelinie 1,5 mm) minus 50 mm"
+  },
+  "reference_patches": [],
+  "focus_roi": null,
+  "calibration": {
+    "flatfield_id": "flatfield_20261112-130305",
+    "scale_id": null,
+    "colorchart_id": null,
+    "scale_um_per_px": 22.8
+  },
+  "expected": {
+    "white_patch_L": null,
+    "max_dn": null,
+    "focus_metric": null
+  },
+  "notes": {
+    "status": "26.11.2026: PROFIL TESTOWY tylko do sprawdzania przeplywu aplikacji (tryb testowy stacji). Wyniki nie nadaja sie do oceny i nie ida do klienta.",
+    "ekspozycja": "Ustawienia kamery jak P4 (15 ms, te same wzmocnienia i strojenie) - bez kontroli bieli karty.",
+    "skala": "22,8 um/px PRZYBLIZONA z odleglosci matrycy (697,5 - T): 61,63 * 192,5 / 520,5. Bez pomiaru linijka.",
+    "flatfield": "Mapa z P4 (inna odleglosc) - tylko po to, zeby serwer mial co wczytac; do wynikow sie nie nadaje."
+  }
+}
