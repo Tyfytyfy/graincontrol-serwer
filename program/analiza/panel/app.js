@@ -661,6 +661,40 @@ function sekcjaAnaliz(d, p, id) {
   return sekcja
 }
 
+/** Przeniesienie pomiaru do innej partii albo usunięcie z partii; zdjęcie i wynik zostają. */
+function sekcjaPartii(d, id) {
+  const lista = el('datalist', { id: 'lista-partii' })
+  const nazwa = el('input', { type: 'text', list: 'lista-partii', maxlength: '40', autocomplete: 'off',
+    placeholder: 'nazwa partii (nowa lub istniejąca)', 'aria-label': 'Nowa partia' })
+  const przenies = el('button', { type: 'submit', class: 'przycisk glowny' }, 'Przenieś')
+  const usun = el('button', { type: 'button', class: 'przycisk' }, 'Usuń z partii')
+  const status = el('p', { class: 'status-przeliczania', role: 'status' })
+  usun.disabled = !d.kod_partii
+  const zapisz = async (partia) => {
+    przenies.disabled = usun.disabled = true
+    try {
+      const odp = await fetch(`${API}/pomiary/${id}/partia`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ partia }),
+      })
+      if (!odp.ok) throw new Error((await odp.json().catch(() => ({}))).detail ?? `błąd ${odp.status}`)
+      await trasa()
+    } catch (blad) {
+      status.className = 'status-przeliczania blad'
+      status.textContent = `Nie udało się zmienić partii: ${blad.message}`
+      przenies.disabled = false
+      usun.disabled = !d.kod_partii
+    }
+  }
+  const formularz = el('form', { class: 'przelicz' }, nazwa, lista, przenies, usun)
+  formularz.addEventListener('submit', (e) => { e.preventDefault(); if (nazwa.value.trim()) zapisz(nazwa.value) })
+  usun.addEventListener('click', () => zapisz(null))
+  pobierz('/historia/grupy/partie?testowe=true')
+    .then((g) => lista.append(...g.filter((x) => x.klucz && x.klucz !== d.kod_partii).map((x) => el('option', { value: x.klucz }))))
+    .catch(() => {})     // bez podpowiedzi nazwę i tak można wpisać
+  return el('section', { class: 'karta', 'aria-label': 'Partia' }, el('h3', {}, 'Partia'),
+    el('p', {}, d.kod_partii ? el('strong', {}, d.kod_partii) : 'Ta próbka nie jest w żadnej partii.'), formularz, status)
+}
+
 async function widokSzczegolow(p, zadanie) {
   pokazFiltry(p, false)
   const id = p.get('pomiar')
@@ -694,6 +728,7 @@ async function widokSzczegolow(p, zadanie) {
       kafel('P10–P90', `${liczba(d.p10_mm)}–${liczba(d.p90_mm)} mm`), kafel('Pole ziaren', `${liczba(d.pole_ziaren_mm2, 1)} mm²`),
       kafel('Czas analizy', `${liczba(d.czas_analizy_s, 1)} s`), kafel('Werdykt', werdykt(d.werdykt))) : el('p', { class: 'pusto' }, 'Ten pomiar nie ma jeszcze wyniku.'),
     wynikJest ? doczytaj(`/historia/${encodeURIComponent(id)}/inne-barwy${zapytanieAnalizy}`, zadanie, (x) => sekcjaInnychPomiaru(id, x)) : null,
+    sekcjaPartii(d, id),
     sekcjaAnaliz(d, p, id),
     el('section', { class: 'karta' }, el('h3', {}, 'Histogram średnic ziaren'), histKontener),
     sekcjaBarw('Barwy ziaren', barwy),
@@ -709,7 +744,7 @@ async function widokSzczegolow(p, zadanie) {
 
 // --- start ------------------------------------------------------------------- //
 
-async function trasa() {
+async function trasa(przewin = true) {
   const zadanie = ++numerZadania
   const p = stan()
   const widok = widokZ(p)
@@ -725,9 +760,27 @@ async function trasa() {
     komunikat(blad instanceof BladPanelu ? blad.message : 'Nieoczekiwany błąd panelu — spróbuj odświeżyć stronę')
     if (!(blad instanceof BladPanelu)) console.error(blad)
   }
-  window.scrollTo(0, 0)
+  if (przewin) window.scrollTo(0, 0)
 }
 
-window.addEventListener('hashchange', trasa)
+// Nowy wynik ze stacji pojawia się sam. Strona próbki zostaje bez zmian: odświeżenie w trakcie
+// oglądania zdjęć albo wpisywania przeszkadza, a jej wynik się nie zmienia.
+const ODSTEP_SPRAWDZANIA_MS = 5000
+let ostatniStan = null
+async function sprawdzNowe() {
+  if (document.hidden) return
+  try {
+    const d = await pobierz('/historia?testowe=true')
+    const teraz = `${d.lacznie} ${d.pomiary[0]?.id_pomiaru ?? ''}`
+    const zmiana = ostatniStan !== null && teraz !== ostatniStan
+    ostatniStan = teraz
+    if (zmiana && widokZ(stan()) !== 'szczegoly') await trasa(false)
+  } catch { /* serwer wróci, sprawdzimy za chwilę */ }
+}
+setInterval(sprawdzNowe, ODSTEP_SPRAWDZANIA_MS)
+document.addEventListener('visibilitychange', sprawdzNowe)
+
+window.addEventListener('hashchange', () => trasa())
 await wypelnijStacje()
 trasa()
+sprawdzNowe()

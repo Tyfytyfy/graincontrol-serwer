@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import shutil
 import uuid
 from dataclasses import dataclass
@@ -51,6 +52,10 @@ def wczytaj() -> Konfiguracja:
         baza_url=os.environ.get("ANALIZA_BAZA_URL") or None,
         interpreter=os.environ.get("ANALIZA_INTERPRETER") or None,
     )
+
+
+# Jak na stacji (stacja/magazyn.py). Na początku nie „_”, bo „_brak” to w panelu pomiary bez partii.
+NAZWA_PARTII = re.compile(r"[^\W_][\w .\-/]{0,39}")
 
 
 class Metadane(BaseModel):
@@ -326,6 +331,33 @@ def create_app(konfiguracja: Konfiguracja | None = None, analizator=None) -> Fas
             return None, {}
         katalog = (konfiguracja.dane / w[0]).parent.resolve()
         return (katalog if katalog.is_relative_to(pomiary.resolve()) else None), w[1] or {}
+
+    @app.put("/api/v1/pomiary/{id_pomiaru}/partia")
+    async def zmien_partie(id_pomiaru: str, partia: str | None = Body(None, embed=True)) -> dict:
+        """Przenosi pomiar do innej partii albo (null) zostawia go bez partii. Zdjęcie i wynik bez zmian."""
+        if not url:
+            raise HTTPException(503, "Zmiana partii wymaga bazy danych")
+        partia = " ".join((partia or "").split()) or None
+        if partia and not NAZWA_PARTII.fullmatch(partia):
+            raise HTTPException(422, "Nazwa partii: do 40 znaków, litery, cyfry, spacja oraz . - _ /, "
+                                     "na początku litera lub cyfra")
+        try:
+            id_pomiaru = str(uuid.UUID(id_pomiaru))
+        except ValueError:
+            raise HTTPException(404, "Nie ma takiego pomiaru") from None
+        katalog, _ = await w_bazie(_katalog_pomiaru, id_pomiaru)
+        if katalog is None:
+            raise HTTPException(404, "Nie ma takiego pomiaru")
+
+        def zapisz_w_archiwum() -> None:
+            # Archiwum jest źródłem prawdy: bez tego odtworzona baza miałaby starą partię.
+            plik = katalog / "metadane.json"
+            if plik.is_file():
+                dane = json.loads(plik.read_text(encoding="utf-8"))
+                _zapisz_atomowo(plik, json.dumps({**dane, "kod_partii": partia}, ensure_ascii=False, indent=1))
+
+        await w_bazie(baza.zmien_partie, url, id_pomiaru, partia, zapisz_w_archiwum)
+        return {"id_pomiaru": id_pomiaru, "kod_partii": partia}
 
     async def przelicz(id_pomiaru: str, powod: str | None) -> None:
         stan = zlecenia[id_pomiaru]

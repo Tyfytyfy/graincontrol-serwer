@@ -121,6 +121,21 @@ def zapisz_pomiar(url: str, *, metadane: dict, wynik: dict, czas_przyjecia: date
         return dopisano
 
 
+def zmien_partie(url: str, id_pomiaru: str, partia: str | None, zapisz_w_archiwum) -> None:
+    """Nowa partia pomiaru (None: bez partii) i zdarzenie z poprzednią nazwą.
+
+    `zapisz_w_archiwum` działa przed zatwierdzeniem: jego błąd cofa zmianę w bazie.
+    """
+    with polacz(url) as conn:
+        w = conn.execute("SELECT kod_partii FROM pomiary WHERE id_pomiaru = %s FOR UPDATE", (id_pomiaru,)).fetchone()
+        if w is None or w[0] == partia:
+            return
+        conn.execute("UPDATE pomiary SET kod_partii = %s, metadane = metadane || %s WHERE id_pomiaru = %s",
+                     (partia, Jsonb({"kod_partii": partia}), id_pomiaru))
+        _zdarzenie(conn, "zmiana_partii", id_pomiaru, {"z": w[0], "na": partia})
+        zapisz_w_archiwum()
+
+
 def nastepny_numer_analizy(url: str, id_pomiaru: str) -> int | None:
     """None, gdy pomiaru nie ma w bazie."""
     with polacz(url) as conn:
