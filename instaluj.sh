@@ -70,6 +70,15 @@ done
 grep -q '"baza":"ok"' <<<"$ZDROWIE" || blad "serwer działa, ale baza nie: $ZDROWIE"
 grep -q '"dostepne":true' <<<"$ZDROWIE" || blad "serwer nie widzi karty: $ZDROWIE"
 
+krok "Próbne liczenie na karcie"
+# /health mówi tylko, że karta jest. Zbyt nowa karta bywa widoczna, a PyTorch nie umie na niej liczyć.
+$DOCKER compose exec -T analiza python -c "
+import torch
+x = torch.rand(1, 3, 64, 64, device='cuda')
+torch.nn.Conv2d(3, 8, 3).cuda()(x).sum().item()
+print(torch.cuda.get_device_name(0), '- ok, PyTorch', torch.__version__)" \
+  || blad "karta jest widoczna, ale nie da się na niej liczyć. Wyślij ten tekst do serwisu."
+
 echo
 echo "Gotowe."
 echo "Panel z wynikami (na tym komputerze): http://graindashboard.localhost:$PANEL_PORT"

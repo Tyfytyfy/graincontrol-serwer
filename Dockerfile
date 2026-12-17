@@ -1,10 +1,11 @@
 # Program analizy: PyTorch + CUDA, cellpose z modelem cpsam, panel i kalibracja kamery.
+# cu128: wymagane przez karty RTX 50xx (sm_120), starsze też działają.
 # Ciężkie warstwy są przed kodem, więc aktualizacja kodu trwa chwilę.
 FROM python:3.11-slim
 ENV PYTHONUNBUFFERED=1 ANALIZA_DANE=/dane
 WORKDIR /app
 RUN useradd --create-home --uid 1000 analiza && mkdir /dane && chown analiza /dane
-RUN pip install --no-cache-dir torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
+RUN pip install --no-cache-dir torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
 COPY program/requirements.txt program/requirements-gpu.txt ./
 RUN pip install --no-cache-dir -r requirements.txt -r requirements-gpu.txt
 USER analiza

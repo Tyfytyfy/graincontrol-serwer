@@ -64,10 +64,57 @@ Krok 'Dostep dla kostki'
 if ($LASTEXITCODE -ne 0) { throw 'Nie udalo sie otworzyc portu dla kostki.' }
 Remove-NetFirewallRule -DisplayName 'GrainControl kostka' -ErrorAction SilentlyContinue
 New-NetFirewallRule -DisplayName 'GrainControl kostka' -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port -RemoteAddress LocalSubnet | Out-Null
-Set-Content -Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'GrainDashboard.url') -Value "[InternetShortcut]`r`nURL=http://graindashboard.localhost:8000" -Encoding ASCII
+$pulpit = [Environment]::GetFolderPath('Desktop')
+Set-Content -Path (Join-Path $pulpit 'GrainDashboard.url') -Value "[InternetShortcut]`r`nURL=http://graindashboard.localhost:8000" -Encoding ASCII
+
+# Ikona do recznego wlaczenia serwera, np. gdy ktos zamknal WSL. Mozna klikac, gdy serwer juz dziala.
+$uruchom = @'
+@echo off
+title GrainControl
+echo Uruchamiam serwer GrainControl, to moze potrwac kilka minut...
+powershell.exe -NoProfile -Command "Start-Process wsl.exe -ArgumentList '-d DISTRO -u root -- sleep infinity' -WindowStyle Hidden"
+set /a proba=0
+:start
+wsl.exe -d DISTRO -u root --cd /opt/graincontrol-serwer -e docker compose up -d >nul 2>&1
+if not errorlevel 1 goto czekaj
+set /a proba+=1
+if %proba% geq 12 goto blad
+ping -n 6 127.0.0.1 >nul
+goto start
+:czekaj
+set /a proba=0
+:zdrowie
+curl.exe -s -f -m 5 -o nul http://127.0.0.1:8000/health
+if not errorlevel 1 goto gotowe
+set /a proba+=1
+if %proba% geq 60 goto blad
+ping -n 4 127.0.0.1 >nul
+goto zdrowie
+:gotowe
+echo Serwer dziala.
+start "" http://graindashboard.localhost:8000
+exit /b 0
+:blad
+echo.
+echo Serwer sie nie uruchomil. Powod:
+wsl.exe -d DISTRO -u root --cd /opt/graincontrol-serwer -e docker compose up -d
+wsl.exe -d DISTRO -u root --cd /opt/graincontrol-serwer -e docker compose ps
+echo.
+echo Zrob zdjecie tego okna i wyslij do serwisu.
+pause
+'@
+$katalog = Join-Path $env:LOCALAPPDATA 'GrainControl'
+New-Item -ItemType Directory -Force -Path $katalog | Out-Null
+$plik = Join-Path $katalog 'uruchom.cmd'
+[IO.File]::WriteAllText($plik, (($uruchom -replace 'DISTRO', $distro) -replace "`r?`n", "`r`n"), [Text.Encoding]::ASCII)
+$skrot = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $pulpit 'Uruchom GrainControl.lnk'))
+$skrot.TargetPath = $plik
+$skrot.IconLocation = "$env:SystemRoot\System32\shell32.dll,137"
+$skrot.Save()
 
 Write-Host "`nGotowe." -ForegroundColor Green
 Write-Host 'Panel z wynikami: ikona GrainDashboard na pulpicie albo http://graindashboard.localhost:8000'
+Write-Host 'Gdyby serwer nie dzialal: ikona Uruchom GrainControl na pulpicie.'
 Write-Host 'Na kostce wpisz (kolo zebate > Serwer) adres tego komputera:'
 Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object { Write-Host "  $($_.IPv4Address.IPAddress)   ($($_.InterfaceAlias))" }
 }

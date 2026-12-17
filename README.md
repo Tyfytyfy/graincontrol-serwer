@@ -24,6 +24,7 @@ Instalator sam buduje program na serwerze. Za pierwszym razem pobiera kilka GB (
 3. Jeśli skrypt poprosi o ponowne uruchomienie komputera, zrób to i wklej to samo polecenie jeszcze raz.
 
 Serwer startuje po zalogowaniu się do Windowsa. Po restarcie komputera trzeba się więc zalogować.
+Gdyby nie działał, kliknij na pulpicie ikonę **Uruchom GrainControl**: włączy go i otworzy panel.
 
 ## Linux
 
